@@ -53,7 +53,7 @@ a{text-decoration:none;color:inherit}
 .view-bar{
   position:sticky;top:0;z-index:50;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:8px 14px;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);
+  padding:8px 14px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);
   border-bottom:1px solid var(--mint);
 }
 .view-pill{display:inline-flex;background:var(--mint-soft);padding:3px;border-radius:999px;border:1px solid var(--mint)}
@@ -100,7 +100,9 @@ a{text-decoration:none;color:inherit}
 .channel-text p{margin:2px 0 0;font-size:10px;color:var(--brown);opacity:.85;word-break:break-word}
 
 .soft-btn{border:0;background:linear-gradient(135deg,var(--mint),var(--mint-2));color:var(--brown-dark);border-radius:11px;padding:8px 12px;font-size:11px;font-weight:600;white-space:nowrap}
+.soft-btn:disabled{opacity:.45;cursor:not-allowed}
 .ghost-btn{border:1px solid rgba(146,121,102,.2);background:rgba(247,245,240,.95);color:var(--brown-dark);border-radius:11px;padding:8px 12px;font-size:11px;font-weight:500;white-space:nowrap}
+.ghost-btn:disabled{opacity:.45;cursor:not-allowed}
 .danger-btn{border:0;background:var(--danger-soft);color:var(--danger);border-radius:10px;padding:6px 10px;font-size:11px;font-weight:600}
 
 .portfolio{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
@@ -158,12 +160,18 @@ a{text-decoration:none;color:inherit}
 .list-row small{display:block;font-size:10px;color:var(--brown);word-break:break-all}
 .switch-row{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:12px;background:var(--cream);margin-bottom:7px;font-size:12px;color:var(--brown-dark)}
 
-.color-zone{border:1px solid var(--mint);border-radius:16px;padding:12px;background:var(--cream)}
-.color-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
-.color-box{background:#fff;border:1px solid var(--mint-soft);border-radius:12px;padding:7px;text-align:center}
-.color-box label{display:block;font-size:10px;color:var(--brown-dark);margin-bottom:3px}
-.color-box input[type=color]{width:100%;height:30px;border:0;background:none;padding:0}
-.locked-overlay{padding:10px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+/* โซนแก้สีแบบใหม่ ล็อกแยกชั้น */
+.color-zone{border:1px solid var(--mint);border-radius:18px;padding:14px;background:var(--cream)}
+.color-status-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:11px;font-weight:600}
+.color-status-bar.unlocked{background:var(--ok-soft);color:var(--ok)}
+.color-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.color-box{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--mint-soft);border-radius:14px;padding:8px 10px}
+.color-box.is-locked{opacity:.55;pointer-events:none}
+.color-meta{min-width:0}
+.color-meta b{display:block;font-size:11px;color:var(--brown-dark)}
+.color-meta small{display:block;font-size:10px;color:var(--brown);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.color-box input[type="color"]{width:38px;height:32px;border:0;background:none;padding:0;cursor:pointer;flex-shrink:0}
+.color-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 
 .qr-preview{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:14px;background:var(--cream);border:1px dashed var(--mint-2)}
 .qr-preview img{width:160px;height:160px;border-radius:12px;background:#fff;padding:6px}
@@ -285,29 +293,48 @@ a{text-decoration:none;color:inherit}
       <button class="atab" data-atab="monitor" onclick="switchAdminTab('monitor')">ตรวจข้อผิดพลาด & ประวัติ</button>
     </div>
 
-    <!-- แท็บ 1: ข้อมูลหลัก, เปิด-ปิดหมวด, โทนสี (ล็อกแยกชั้น) และเปลี่ยนรหัส -->
     <div class="apanel" id="apanel-main">
       <div class="admin-card">
         <h2>
-          <span>โทนสีร้านค้า (ล็อกกันมือโดน)</span>
-          <span id="colorLockState" style="font-size:11px;color:var(--warn)">ล็อกอยู่</span>
+          <span>โทนสีร้านค้า</span>
+          <span id="colorBadge" style="font-size:11px;color:var(--warn)">ล็อกอยู่</span>
         </h2>
         <div class="color-zone">
-          <div class="locked-overlay" id="colorLockBanner">
-            <span>ต้องใส่รหัสก่อนถึงจะเปลี่ยนโทนสีได้ค่ะ</span>
-            <button class="soft-btn" onclick="requestColorUnlock()">ใส่รหัสปลดล็อกสี</button>
+          <div class="color-status-bar" id="colorStatusBar">
+            <span id="colorStatusMsg">ล็อกอยู่ — ต้องใส่รหัสก่อนถึงจะแก้สีได้</span>
+            <button type="button" class="soft-btn" id="btnUnlockColor" onclick="unlockColorEditor()">ปลดล็อกด้วยรหัส</button>
           </div>
-          <div class="color-grid" id="colorControls">
-            <div class="color-box"><label>มินต์หลัก</label><input type="color" id="cMint" disabled></div>
-            <div class="color-box"><label>มินต์เข้ม</label><input type="color" id="cMint2" disabled></div>
-            <div class="color-box"><label>Accent</label><input type="color" id="cMint3" disabled></div>
-            <div class="color-box"><label>น้ำตาลหลัก</label><input type="color" id="cBrown" disabled></div>
-            <div class="color-box"><label>น้ำตาลเข้ม</label><input type="color" id="cBrownDark" disabled></div>
-            <div class="color-box"><label>พื้นหลังบน</label><input type="color" id="cBgTop" disabled></div>
+
+          <div class="color-grid" id="colorPickerGrid">
+            <div class="color-box is-locked" data-color-card>
+              <div class="color-meta"><b>มินต์หลัก</b><small id="hexMint">#bfe9d7</small></div>
+              <input type="color" id="pickMint" disabled oninput="previewColorsLive()">
+            </div>
+            <div class="color-box is-locked" data-color-card>
+              <div class="color-meta"><b>มินต์เข้ม</b><small id="hexMint2">#91c9aa</small></div>
+              <input type="color" id="pickMint2" disabled oninput="previewColorsLive()">
+            </div>
+            <div class="color-box is-locked" data-color-card>
+              <div class="color-meta"><b>Accent</b><small id="hexMint3">#6fb08c</small></div>
+              <input type="color" id="pickMint3" disabled oninput="previewColorsLive()">
+            </div>
+            <div class="color-box is-locked" data-color-card>
+              <div class="color-meta"><b>น้ำตาลหลัก</b><small id="hexBrown">#927966</small></div>
+              <input type="color" id="pickBrown" disabled oninput="previewColorsLive()">
+            </div>
+            <div class="color-box is-locked" data-color-card>
+              <div class="color-meta"><b>น้ำตาลเข้ม</b><small id="hexBrownDark">#5f4a3c</small></div>
+              <input type="color" id="pickBrownDark" disabled oninput="previewColorsLive()">
+            </div>
+            <div class="color-box is-locked" data-color-card>
+              <div class="color-meta"><b>พื้นหลังบน</b><small id="hexBgTop">#d9f2e5</small></div>
+              <input type="color" id="pickBgTop" disabled oninput="previewColorsLive()">
+            </div>
           </div>
-          <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end">
-            <button class="ghost-btn hidden" id="btnLockColorNow" onclick="lockColorsNow()">ล็อกสีกลับ</button>
-            <button class="soft-btn" id="btnSaveColor" disabled onclick="guardedAction('บันทึกโทนสีร้าน', saveColors)">ยืนยันรหัส & บันทึกสี</button>
+
+          <div class="color-actions" id="colorActionRow">
+            <button type="button" class="soft-btn" id="btnCommitColors" disabled onclick="commitColorsWithPin()">ยืนยันรหัส & บันทึกสี</button>
+            <button type="button" class="ghost-btn" id="btnCancelColors" disabled onclick="cancelAndLockColors()">ยกเลิก & ล็อกสีกลับ</button>
           </div>
         </div>
       </div>
@@ -353,15 +380,8 @@ a{text-decoration:none;color:inherit}
           <button class="ghost-btn" id="swQueueBtn" onclick="guardedAction('สลับเปิด-ปิดหมวดคิวงาน', ()=>{ DATA.functions.queue = !(DATA.functions.queue!==false); })">สลับ</button>
         </div>
       </div>
-
-      <div class="admin-card">
-        <h2>เปลี่ยนรหัสผ่านแอดมิน</h2>
-        <div class="field"><label>รหัสผ่านใหม่</label><input class="input" id="inpNewPin" placeholder="กรอกรหัสผ่านใหม่ที่ต้องการ"></div>
-        <button class="soft-btn" style="width:100%" onclick="guardedAction('เปลี่ยนรหัสผ่านแอดมิน', changeAdminPin)">ยืนยันรหัสเดิม & เปลี่ยนรหัสใหม่</button>
-      </div>
     </div>
 
-    <!-- แท็บ 2: ช่องทางติดต่อ & QR Code -->
     <div class="apanel hidden" id="apanel-contacts">
       <div class="admin-card">
         <h2>ช่องทางติดต่อ & QR Code (เพิ่ม / ซ่อน / ลบ ได้อิสระ)</h2>
@@ -385,7 +405,6 @@ a{text-decoration:none;color:inherit}
       </div>
     </div>
 
-    <!-- แท็บ 3: ตัวอย่างผลงาน (เพิ่มได้เรื่อยๆ) -->
     <div class="apanel hidden" id="apanel-portfolio">
       <div class="admin-card">
         <h2>ตัวอย่างผลงาน (เพิ่มได้เรื่อยๆ)</h2>
@@ -398,7 +417,6 @@ a{text-decoration:none;color:inherit}
       </div>
     </div>
 
-    <!-- แท็บ 4: สินค้าและบริการ -->
     <div class="apanel hidden" id="apanel-products">
       <div class="admin-card">
         <h2>สินค้าและบริการ</h2>
@@ -413,7 +431,6 @@ a{text-decoration:none;color:inherit}
       </div>
     </div>
 
-    <!-- แท็บ 5: คิวงาน -->
     <div class="apanel hidden" id="apanel-queue">
       <div class="admin-card">
         <h2>คิวงานลูกค้า</h2>
@@ -437,7 +454,6 @@ a{text-decoration:none;color:inherit}
       </div>
     </div>
 
-    <!-- แท็บ 6: ตรวจข้อผิดพลาด & ประวัติการแก้ -->
     <div class="apanel hidden" id="apanel-monitor">
       <div class="admin-card">
         <h2><span>ตรวจจุดผิดพลาดของร้าน</span><button class="soft-btn" onclick="runChecks()">สแกนใหม่</button></h2>
@@ -484,7 +500,6 @@ const DEFAULT_PIN = "v1234";
 const Q_LABELS = { wait:"รอคิว", doing:"กำลังทำ", done:"เสร็จแล้ว", sent:"ส่งมอบแล้ว" };
 
 const DEFAULT_DATA = {
-  adminPin: DEFAULT_PIN,
   shopName: "Hang Ji",
   headerSub: "ONLINE STORE",
   shopBio: "Welcome to my little shop",
@@ -508,9 +523,18 @@ const DEFAULT_DATA = {
   auditLogs: []
 };
 
+const COLOR_MAP = [
+  { key: "mint",      inputId: "pickMint",      hexId: "hexMint",      cssVar: "--mint",       fallback: "#bfe9d7" },
+  { key: "mint2",     inputId: "pickMint2",     hexId: "hexMint2",     cssVar: "--mint-2",     fallback: "#91c9aa" },
+  { key: "mint3",     inputId: "pickMint3",     hexId: "hexMint3",     cssVar: "--mint-3",     fallback: "#6fb08c" },
+  { key: "brown",     inputId: "pickBrown",     hexId: "hexBrown",     cssVar: "--brown",      fallback: "#927966" },
+  { key: "brownDark", inputId: "pickBrownDark", hexId: "hexBrownDark", cssVar: "--brown-dark", fallback: "#5f4a3c" },
+  { key: "bgTop",     inputId: "pickBgTop",     hexId: "hexBgTop",     cssVar: "--bg-top",     fallback: "#d9f2e5" }
+];
+
 let DATA = structuredClone(DEFAULT_DATA);
 let adminSessionUnlocked = false;
-let colorUnlocked = false;
+let isColorEditing = false;
 let pendingCallback = null;
 
 const $ = id => document.getElementById(id);
@@ -524,7 +548,7 @@ function showToast(msg){
 function openModal(html){ $("modalBody").innerHTML = html; $("modal").classList.add("show"); }
 function closeModal(){ $("modal").classList.remove("show"); pendingCallback = null; }
 
-/* บังคับยืนยันรหัสผ่านทุกครั้งที่แก้ไข */
+/* ยืนยันรหัส v1234 เสมอ */
 function askPin(reason, fn){
   pendingCallback = fn;
   openModal(`
@@ -541,7 +565,7 @@ function askPin(reason, fn){
 
 function confirmPin(){
   const val = ($("pinConfirmInput")?.value || "").trim();
-  const expected = DATA.adminPin || DEFAULT_PIN;
+  const expected = DEFAULT_PIN;
   if (val !== expected) return showToast("รหัสผ่านไม่ถูกต้องค่ะ");
   const cb = pendingCallback;
   closeModal();
@@ -568,13 +592,12 @@ function persistStore(){
     .catch(() => { applyStorefront(); renderAdminPanels(); showToast("บันทึกในเครื่องแล้ว (เช็กสิทธิ์ Firestore)"); });
 }
 
-/* สลับมุมมอง: หน้าร้าน <-> แอดมิน */
+/* สลับมุมมอง หน้าร้าน <-> แอดมิน */
 function switchView(view){
   if (view === "admin" && !adminSessionUnlocked) {
     askPin("เข้าสู่มุมมองแอดมิน", () => {
       adminSessionUnlocked = true;
-      colorUnlocked = false;
-      applyColorLockUI();
+      setColorEditorLockState(false);
       showView("admin");
     });
     return;
@@ -597,27 +620,93 @@ function switchAdminTab(tab){
   document.querySelectorAll(".apanel").forEach(p => p.classList.toggle("hidden", p.id !== "apanel-" + tab));
 }
 
-/* ล็อกโทนสีแยกชั้น */
-function requestColorUnlock(){
-  askPin("ปลดล็อกโทนสีร้านค้า", () => {
-    colorUnlocked = true;
-    applyColorLockUI();
-    showToast("ปลดล็อกโทนสีแล้ว");
+/* โซนแก้สีแบบใหม่ ล็อกแยกชั้น */
+function syncColorInputsFromData(){
+  const colors = DATA.colors || {};
+  COLOR_MAP.forEach(item => {
+    const val = colors[item.key] || item.fallback;
+    const inp = $(item.inputId);
+    const hex = $(item.hexId);
+    if (inp) inp.value = val;
+    if (hex) hex.textContent = val;
   });
 }
-function lockColorsNow(){
-  colorUnlocked = false;
-  applyColorLockUI();
-  showToast("ล็อกโทนสีกลับแล้ว");
+
+function setColorEditorLockState(unlocked){
+  isColorEditing = Boolean(unlocked);
+  const bar = $("colorStatusBar");
+  const msg = $("colorStatusMsg");
+  const badge = $("colorBadge");
+  const unlockBtn = $("btnUnlockColor");
+  const commitBtn = $("btnCommitColors");
+  const cancelBtn = $("btnCancelColors");
+
+  if (bar) bar.classList.toggle("unlocked", isColorEditing);
+  if (msg) msg.textContent = isColorEditing
+    ? "ปลดล็อกแล้ว — เลือกสีแล้วกดยืนยันรหัสเพื่อบันทึก"
+    : "ล็อกอยู่ — ต้องใส่รหัสก่อนถึงจะแก้สีได้";
+  if (badge) {
+    badge.textContent = isColorEditing ? "กำลังแก้สี" : "ล็อกอยู่";
+    badge.style.color = isColorEditing ? "#1e8449" : "var(--warn)";
+  }
+  if (unlockBtn) unlockBtn.classList.toggle("hidden", isColorEditing);
+  if (commitBtn) commitBtn.disabled = !isColorEditing;
+  if (cancelBtn) cancelBtn.disabled = !isColorEditing;
+
+  document.querySelectorAll("[data-color-card]").forEach(card => {
+    card.classList.toggle("is-locked", !isColorEditing);
+  });
+  COLOR_MAP.forEach(item => {
+    const inp = $(item.inputId);
+    if (inp) inp.disabled = !isColorEditing;
+  });
 }
-function applyColorLockUI(){
-  const inputs = [...document.querySelectorAll("#colorControls input[type=color]")];
-  inputs.forEach(i => i.disabled = !colorUnlocked);
-  $("btnSaveColor").disabled = !colorUnlocked;
-  $("btnLockColorNow").classList.toggle("hidden", !colorUnlocked);
-  $("colorLockState").textContent = colorUnlocked ? "ปลดล็อกอยู่" : "ล็อกอยู่";
-  $("colorLockState").style.color = colorUnlocked ? "var(--mint-3)" : "var(--warn)";
-  $("colorLockBanner").classList.toggle("hidden", colorUnlocked);
+
+function unlockColorEditor(){
+  askPin("ปลดล็อกโทนสีร้านค้า", () => {
+    syncColorInputsFromData();
+    setColorEditorLockState(true);
+    showToast("ปลดล็อกโทนสีแล้วค่ะ");
+  });
+}
+
+function previewColorsLive(){
+  if (!isColorEditing) return;
+  const root = document.documentElement.style;
+  COLOR_MAP.forEach(item => {
+    const inp = $(item.inputId);
+    const hex = $(item.hexId);
+    if (!inp) return;
+    const val = inp.value;
+    if (hex) hex.textContent = val;
+    root.setProperty(item.cssVar, val);
+    if (item.key === "mint") root.setProperty("--mint-accent", val);
+    if (item.key === "bgTop") document.querySelector('meta[name="theme-color"]')?.setAttribute("content", val);
+  });
+}
+
+function commitColorsWithPin(){
+  if (!isColorEditing) return showToast("กรุณาปลดล็อกโทนสีก่อนค่ะ");
+  askPin("บันทึกโทนสีร้านค้าใหม่", () => {
+    const nextColors = { ...(DATA.colors || {}) };
+    COLOR_MAP.forEach(item => {
+      const inp = $(item.inputId);
+      if (inp) nextColors[item.key] = inp.value;
+    });
+    nextColors.mintAccent = nextColors.mint;
+    DATA.colors = nextColors;
+    setColorEditorLockState(false);
+    applyStorefront();
+    pushAudit("บันทึกโทนสีร้านค้าใหม่");
+    persistStore();
+  });
+}
+
+function cancelAndLockColors(){
+  syncColorInputsFromData();
+  applyStorefront();
+  setColorEditorLockState(false);
+  showToast("ยกเลิกการแก้สีและล็อกกลับแล้วค่ะ");
 }
 
 docRef.onSnapshot(snap => {
@@ -626,7 +715,6 @@ docRef.onSnapshot(snap => {
     DATA = {
       ...DEFAULT_DATA,
       ...d,
-      adminPin: d.adminPin || DEFAULT_PIN,
       colors: { ...DEFAULT_DATA.colors, ...(d.colors || {}) },
       functions: { ...DEFAULT_DATA.functions, ...(d.functions || {}) },
       contactChannels: Array.isArray(d.contactChannels) ? d.contactChannels : DEFAULT_DATA.contactChannels,
@@ -800,13 +888,10 @@ function renderAdminPanels(){
   $("swProdBtn").textContent = DATA.functions?.products!==false ? "เปิดอยู่ (กดปิด)" : "ปิดอยู่ (กดเปิด)";
   $("swQueueBtn").textContent = DATA.functions?.queue!==false ? "เปิดอยู่ (กดปิด)" : "ปิดอยู่ (กดเปิด)";
 
-  $("cMint").value = DATA.colors?.mint || "#bfe9d7";
-  $("cMint2").value = DATA.colors?.mint2 || "#91c9aa";
-  $("cMint3").value = DATA.colors?.mint3 || "#6fb08c";
-  $("cBrown").value = DATA.colors?.brown || "#927966";
-  $("cBrownDark").value = DATA.colors?.brownDark || "#5f4a3c";
-  $("cBgTop").value = DATA.colors?.bgTop || "#d9f2e5";
-  applyColorLockUI();
+  if (!isColorEditing) {
+    syncColorInputsFromData();
+    setColorEditorLockState(false);
+  }
 
   $("adminContactList").innerHTML = (DATA.contactChannels || []).map((c, i) => `
     <div class="list-row">
@@ -849,15 +934,6 @@ function renderAdminPanels(){
   renderLogs();
 }
 
-function saveColors(){
-  if (!colorUnlocked) return showToast("ต้องปลดล็อกโทนสีก่อนค่ะ");
-  DATA.colors = {
-    ...DATA.colors,
-    mint: $("cMint").value, mint2: $("cMint2").value, mint3: $("cMint3").value,
-    brown: $("cBrown").value, brownDark: $("cBrownDark").value, bgTop: $("cBgTop").value
-  };
-  colorUnlocked = false;
-}
 function saveMainInfo(){
   DATA.shopName = $("inpShopName").value.trim() || "Hang Ji";
   DATA.headerSub = $("inpHeaderSub").value.trim();
@@ -868,12 +944,6 @@ function saveMainInfo(){
   DATA.avatar = $("inpAvatar").value.trim();
   DATA.cover = $("inpCover").value.trim();
   DATA.footerText = $("inpFooterText").value;
-}
-function changeAdminPin(){
-  const np = $("inpNewPin").value.trim();
-  if (!np) return showToast("กรอกรหัสผ่านใหม่ก่อนค่ะ");
-  DATA.adminPin = np;
-  $("inpNewPin").value = "";
 }
 function addContact(){
   const title = $("cTitle").value.trim(), sub = $("cSub").value.trim(), value = $("cValue").value.trim(), qr = $("cQr").value.trim();
